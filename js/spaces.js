@@ -1,9 +1,10 @@
 // Spazi di lavoro: disposizioni dei pannelli con un nome. Ognuno ricorda anche i ritocchi fatti mentre lo si usa; "Reimposta" torna a com'era salvato.
 import { fresh, tidy } from './dock.js';
-export const BASE = [['base', 'Essenziali'], ['draw', 'Tutto aperto'], ['sten', 'Stencil']];
+export const BASE = [['base', 'Essenziali'], ['ps', 'Come Photoshop'], ['draw', 'Tutto aperto'], ['sten', 'Stencil']];
 const MADE = {
   draw: fresh, // tutti i gruppi aperti, com'era all'inizio
   base: () => tidy({ w: 312, dock: [{ tabs: ['color', 'sw'], at: 'color', off: true }, { tabs: ['lay', 'path', 'hist'], at: 'lay' }, { tabs: ['prop', 'adj', 'sten'], at: 'prop', off: true }] }), // a lato solo i livelli: il colore si apre dal suo pallino
+  ps: () => tidy({ w: 312, dock: [{ tabs: ['color', 'sw'], at: 'color' }, { tabs: ['prop', 'adj', 'sten'], at: 'prop', min: true }, { tabs: ['lay', 'path', 'hist'], at: 'lay' }] }), // colore in alto e livelli sotto; le proprieta' si aprono con un clic
   sten: () => tidy({ w: 312, dock: [{ tabs: ['sten', 'prop', 'adj'], at: 'sten' }, { tabs: ['lay', 'path', 'hist'], at: 'lay' }, { tabs: ['color', 'sw'], at: 'color', off: true }] })
 };
 /** Le partenze di prima: chi non le ha mai toccate passa a quella nuova. */
