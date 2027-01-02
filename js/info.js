@@ -15,7 +15,7 @@ const INFO = {
   design: ['Carica stencil', 'Va bene un\'immagine JPG, PNG, WebP o SVG. Lo sfondo bianco della carta viene tolto da solo.'],
   placed: ['Sulla pelle', 'I tatuaggi già messi sulla foto. Toccane uno per selezionarlo, la × per rimuoverlo. Tocca fuori dal disegno, o premi Esc, per nascondere la cornice tratteggiata; toccalo di nuovo per farla tornare.'],
   area: ['Zona del corpo', 'Accesa c\'è la parte dove sta il tatuaggio. Toccane un\'altra e ci va, al centro.', 'Trascinandolo resta lì: dal petto può scendere sull\'addome, ma non passa su spalle, collo o braccia. Un disegno grande può comunque continuare sulla spalla vicina, come sulla pelle vera.', '"Libero" toglie il limite.'],
-  over: ['Pelle sopra il disegno', 'Fa tornare le luci o le ombre della pelle sopra il tatuaggio, come «Fondi se» in Photoshop: il disegno sembra dentro la pelle e non appoggiato.', 'Alza le luci se la pelle è lucida, le ombre se ci sono pieghe o peli scuri. Troppo alte bucano il disegno. A zero non cambia niente.'],
+  over: ['Pelle sopra il disegno', 'Fa tornare le luci o le ombre della pelle sopra il tatuaggio: il disegno sembra dentro la pelle e non appoggiato.', 'Alza le luci se la pelle è lucida, le ombre se ci sono pieghe o peli scuri. Troppo alte bucano il disegno. A zero non cambia niente.'],
   width: ['Larghezza', 'Larghezza del tatuaggio in centimetri, misurata sulla pelle seguendo la curva.'],
   height: ['Altezza', 'Altezza in centimetri. Togli "Mantieni le proporzioni" per allungare o schiacciare il disegno, oppure trascina i punti sui lati.'],
   lock: ['Mantieni le proporzioni', 'Se attivo, larghezza e altezza cambiano insieme e il disegno non si deforma.'],
