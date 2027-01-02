@@ -1,0 +1,24 @@
+// Filmato accelerato del disegno: una foto piccola dopo ogni passo, poi un video da pubblicare. Le foto restano in memoria, solo finche' il foglio e' aperto.
+/** Quali foto mostrare: n disponibili, secs secondi, fps al secondo. La prima c'e' sempre, e l'ultima resta ferma in coda per hold secondi. */
+export function plan(n, secs, fps, hold = 1.5) { if (n < 1) return []; const tail = Math.round(hold * fps), m = Math.max(1, Math.round(secs * fps) - tail), L = Array.from({ length: m }, (_, i) => m === 1 ? n - 1 : Math.round(i / (m - 1) * (n - 1))); return [...L, ...Array(tail).fill(n - 1)]; }
+/** Oltre il limite se ne tiene una su due, ma mai senza la prima e l'ultima. */
+export const thin = (L, max) => L.length <= max ? L : L.filter((_, i) => !(i % 2) || i === L.length - 1);
+/** Il primo formato video che questo browser sa scrivere. */
+export const format = ok => ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => ok(t)) || '';
+const MAX = 800, SIDE = 1080;
+
+export function initLapse(E, U, k) {
+  const { el, pickOne } = k; let L = [], doc = null, busy = false; const snap = () => { const D = E.D, z = Math.min(1, SIDE / Math.max(D.w, D.h)), c = document.createElement('canvas'); c.width = Math.round(D.w * z / 2) * 2; c.height = Math.round(D.h * z / 2) * 2; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'; x.drawImage(D.flat(), 0, 0, c.width, c.height); return c; };
+  const shoot = () => { const D = E.D; if (!D || busy) return; if (doc !== D) { doc = D; L = []; } const me = { b: null }; L = thin([...L, me], MAX); busy = true; snap().toBlob(b => { me.b = b; busy = false; if (!b) L = L.filter(q => q !== me); }, 'image/jpeg', .82); };
+  let t = 0, last = null; /** A ogni passo nuovo della cronologia, appena il browser e' libero. */ const seen = () => { const D = E.D, now = D?.states[D.at]; if (!D || now === last) return; const same = doc === D; last = now; if (!same) { doc = D; L = []; } clearTimeout(t); t = setTimeout(() => (self.requestIdleCallback || setTimeout)(shoot), 120); };
+  async function film(secs, show, off) {
+    const F = L.filter(q => q.b), fps = 30, P = plan(F.length, secs, fps), type = format(t => MediaRecorder.isTypeSupported(t)), a = await createImageBitmap(F.at(-1).b), c = document.createElement('canvas'); c.width = a.width; c.height = a.height; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); const rec = new MediaRecorder(c.captureStream(fps), { mimeType: type, videoBitsPerSecond: 8e6 }), out = []; rec.ondataavailable = e => { if (e.data.size) out.push(e.data); }; const end = new Promise(r => { rec.onstop = r; }); show(c); rec.start(500); const t0 = performance.now(); let was = -1, ok = true;
+    for (;;) { const i = Math.floor((performance.now() - t0) / 1000 * fps); if (i >= P.length) break; if (off()) { ok = false; break; } if (P[i] !== was) { was = P[i]; const b = await createImageBitmap(F[was].b); x.fillRect(0, 0, c.width, c.height); const z = Math.min(c.width / b.width, c.height / b.height); x.drawImage(b, (c.width - b.width * z) / 2, (c.height - b.height * z) / 2, b.width * z, b.height * z); b.close(); } await new Promise(r => setTimeout(r, 1000 / fps / 2)); }
+    rec.stop(); await end; return ok && { blob: new Blob(out, { type: type.split(';')[0] }), ext: /mp4/.test(type) ? 'mp4' : 'webm' };
+  }
+  function open() {
+    const n = L.filter(q => q.b).length; if (!self.MediaRecorder || !HTMLCanvasElement.prototype.captureStream || !format(t => MediaRecorder.isTypeSupported(t))) return U.say('Questo browser non sa creare video.'); if (n < 3) return U.say('Disegna ancora un po\': il filmato si fa con i passi di questa sessione.', 3500);
+    let secs = 15, run = false; const view = el('div', { cls: 'lp-v' }), note = el('p', { cls: 'note', textContent: `${n} momenti registrati da quando hai aperto il foglio. Il video si crea in tempo reale: dura quanto il filmato.` }), how = pickOne('Durata', '15', [['8', '8 secondi'], ['15', '15 secondi'], ['30', '30 secondi'], ['60', '1 minuto']], v => { secs = +v; }), go = el('button', { type: 'button', cls: 'main', textContent: 'Crea il filmato', onclick: async () => { if (run) return; run = true; go.disabled = true; how.style.pointerEvents = 'none'; note.textContent = 'Sto creando il filmato: lascia aperta questa finestra.'; try { const r = await film(secs, c => view.replaceChildren(c), () => !view.isConnected); if (r) { await k.download((E.D.name || 'Disegno').replace(/[\\/:*?"<>|]+/g, ' ') + '.' + r.ext, r.blob); note.textContent = 'Filmato pronto.'; } } catch (e) { console.warn('Filmato', e); note.textContent = 'Il filmato non è riuscito.'; } run = false; go.disabled = false; how.style.pointerEvents = ''; } }); U.dlg('Filmato del disegno', [view, how, note, go]);
+  }
+  return { open, seen, get n() { return L.length; } };
+}
