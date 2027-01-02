@@ -57,5 +57,7 @@ export function initColor(E, U, k) {
   function fromSheet() { pick(E.D.flat(), 'Dal disegno'); }
   function fromFile() { const i = el('input', { type: 'file', accept: 'image/*,.swatches' }); i.onchange = async () => { const f = i.files[0]; if (!f) return; try { if (/\.swatches$/i.test(f.name)) { const L = await readSwatches(new Uint8Array(await f.arrayBuffer()), k.inflate); if (!L.length) throw 0; L.forEach(p => fresh(p.name, p.c)); } else { const b = await createImageBitmap(f); pick(b, f.name.replace(/\.\w+$/, '') || 'Da una foto'); } } catch { U.say('Questo file non si apre: serve una foto o una tavolozza .swatches.'); } }; i.click(); }
   let at = -1; const seen = () => { const D = E.D; if (!D || D.at === at) return; const up = D.at > at && at >= 0; at = D.at; if (up && USED.test(D.states[D.at]?.name || '') && S.recent[0] !== E.fg) { S.recent = recent(S.recent, E.fg); save(); rows(); } };
-  U.palettes = { S, fresh, add, opened() { was = E.fg; drawn = ''; build(); } }; rows(); build(); return { paint, seen };
+  U.palettes = { S, fresh, add, opened() { was = E.fg; drawn = ''; build(); } }; rows(); build();
+  /* se il pannello e' basso il disco si stringe, cosi' si vede tutto senza scorrere */ const box = pane.color, room = () => { const w = body.firstElementChild; if (w?.classList.contains('cwheel') && box.clientHeight) box.style.setProperty('--cw', Math.max(84, box.clientHeight - (w.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop) - 8) + 'px'); }; new ResizeObserver(room).observe(box);
+  return { paint, seen };
 }
