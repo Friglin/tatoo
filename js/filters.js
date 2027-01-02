@@ -5,15 +5,16 @@ import * as LQ from './liquid.js';
 import { mul } from './bezier.js';
 import { stencil } from './stencil.js';
 import { onPixels } from './plans.js';
+import { ready, loaded } from './face.js';
 import { canvas } from './designs.js';
 const { clamp } = P, cpu = (w, h) => { const c = canvas(w, h); c.x = c.getContext('2d', { willReadFrequently: true }); return c; };
 const LINE = [['det', 'Dettaglio', 0, 1, .5, .02], ['thick', 'Spessore', -4, 8, 0, .5]], STEN = { lines: 'Solo linee', black: 'Nero pieno', dots: 'Puntinato', orig: 'Spessore delle linee' };
 const vals = L => Object.fromEntries(L.map(q => [q[0], q[4]]));
-/** Tutti i filtri per chiave: f.gauss, a.lev, s.lines. list: cursori; ink: si fa sul bianco della carta; pad(p): quanto esce dal disegno; px: valori in pixel; u: unita' dello stencil. */
+/** Tutti i filtri per chiave: f.gauss, a.lev, s.lines. list: cursori; ink: si fa sul bianco della carta; pad(p): quanto esce dal disegno; px: valori in pixel; u: unita' dello stencil; ready: cosa scaricare prima di usarlo. */
 export const KIND = Object.fromEntries([
   ...Object.entries(P.FILTERS).map(([k, f]) => ['f.' + k, { name: f.name, list: f.p, start: () => vals(f.p), run: f.run, ink: !/gauss|noise/.test(k), pad: p => k === 'gauss' ? Math.ceil(p.r * 3) + 2 : 4, px: { gauss: ['r'], unsharp: ['r'], median: ['r'], specks: ['n'] }[k] || [] }]),
   ...Object.entries(P.ADJ).map(([k, a]) => ['a.' + k, { name: a.name, list: a.p, curve: a.init && k, start: () => P.start(k), run: (d, w, h, p) => P.adjust(d, k, p), ink: true, pad: () => 0, px: [], tone: true }]),
-  ['s.plan', { name: 'Stencil da tatuare', list: [['cm', 'Largo sulla pelle, in cm', 2, 60, 12, 1], ['shades', 'Ombre segnate', 0, 3, 3, 1]], start: () => ({ cm: 12, shades: 3 }), run: (d, w, h, p) => onPixels(d, w, h, p), ink: false, pad: () => 8, px: [] }],
+  ['s.plan', { name: 'Stencil da tatuare', list: [['cm', 'Largo sulla pelle, in cm', 2, 60, 12, 1], ['shades', 'Ombre segnate', 0, 3, 3, 1]], start: () => ({ cm: 12, shades: 3 }), run: (d, w, h, p) => onPixels(d, w, h, p), ink: false, pad: () => 8, px: [], ready }],
   ...Object.entries(STEN).map(([k, name]) => { const list = k === 'orig' ? LINE.slice(1) : LINE; return ['s.' + k, { name, list, start: () => ({ det: .5, thick: k === 'orig' ? 2 : 0 }), run: (d, w, h, p) => { stencil(d, w, h, { mode: k, det: p.det ?? .5, thick: p.thick || 0, u: p.u }); }, ink: false, pad: p => Math.ceil(12 + 3 * Math.abs(p.thick || 0) * (p.u || 1)), px: ['u'] }]; }),
   ['l.liq', { name: 'Fluidifica', list: [], start: LQ.blank, run: (d, w, h, p, M) => LQ.bend(d, w, h, p, mul(M, p.m)), ink: false, pad: () => 0, px: [], mesh: true }]
 ]);
@@ -28,7 +29,7 @@ function values(k, p) {
   for (const [n, , a, b, , t] of K.list) if (t === 'color') { if (/^#[0-9a-f]{6}$/i.test(p[n])) o[n] = p[n]; } else if (Number.isFinite(p[n])) o[n] = clamp(p[n], a, b); if (K.px.includes('u') && p.u > 0) o.u = clamp(p.u, .05, 20); return o;
 }
 /** Legge filtri salvati, scartando quello che non torna. modes: metodi di fusione ammessi. */
-export function tidyFlt(f, modes) { if (!f || !Array.isArray(f.L)) return null; return { L: f.L.filter(q => q && KIND[q.k]).slice(0, 40).map(q => ({ k: q.k, p: values(q.k, q.p), on: q.on !== false, op: Number.isFinite(q.op) ? clamp(q.op, 0, 1) : 1, mode: typeof q.mode === 'string' && (!modes || modes.has(q.mode)) ? q.mode : 'source-over' })), ...(f.hid ? { hid: true } : {}), ...(Array.isArray(f.lm) && f.lm.length === 6 && f.lm.every(Number.isFinite) && Math.abs(f.lm[0] * f.lm[3] - f.lm[1] * f.lm[2]) > 1e-9 ? { lm: [...f.lm] } : {}) }; }
+export function tidyFlt(f, modes) { if (!f || !Array.isArray(f.L)) return null; for (const q of f.L) KIND[q?.k]?.ready?.(); return { L: f.L.filter(q => q && KIND[q.k]).slice(0, 40).map(q => ({ k: q.k, p: values(q.k, q.p), on: q.on !== false, op: Number.isFinite(q.op) ? clamp(q.op, 0, 1) : 1, mode: typeof q.mode === 'string' && (!modes || modes.has(q.mode)) ? q.mode : 'source-over' })), ...(f.hid ? { hid: true } : {}), ...(Array.isArray(f.lm) && f.lm.length === 6 && f.lm.every(Number.isFinite) && Math.abs(f.lm[0] * f.lm[3] - f.lm[1] * f.lm[2]) > 1e-9 ? { lm: [...f.lm] } : {}) }; }
 /** Il foglio cambia grandezza: le misure in pixel crescono con lui, e la maschera lo segue. */
 export const turnFlt = (f, m) => { if (!f) return f; const s = Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])); return { ...carryFlt(f, m), L: Math.abs(s - 1) < 1e-6 ? f.L : f.L.map(q => { const K = KIND[q.k], p = { ...q.p }; for (const n of K.px) if (p[n]) { const r = K.list.find(z => z[0] === n); p[n] = r ? clamp(r[5] ? p[n] * s : Math.round(p[n] * s), r[2], r[3]) : p[n] * s; } return { ...q, p }; }) }; };
 /** La maschera dei filtri e le griglie di Fluidifica seguono il livello. */
@@ -55,7 +56,7 @@ export function run(c, box, f, sheet, ink) {
 /** Gli ultimi risultati, per non rifarli se non e' cambiato niente (annulla e ripeti compresi). */
 export function memo(max = 48e6) {
   let L = []; return (l, D) => {
-    const s = l.s, f = l.flt, sheet = { x0: -l.x, y0: -l.y, x1: D.w - l.x, y1: D.h - l.y }, wide = l.ink && f.L.some(q => q.on && floods(q)), key = [l.ink, f.mask ? [f.mask.m[4] - l.x, f.mask.m[5] - l.y, ...f.mask.m.slice(0, 4)] : '', meshy(f) ? ((m = f.lm || ONE) => [m[4] - l.x, m[5] - l.y, ...m.slice(0, 4)])() : '', wide ? [l.x, l.y, D.w, D.h] : ''].join();
+    const s = l.s, f = l.flt, sheet = { x0: -l.x, y0: -l.y, x1: D.w - l.x, y1: D.h - l.y }, wide = l.ink && f.L.some(q => q.on && floods(q)), key = [l.ink, f.mask ? [f.mask.m[4] - l.x, f.mask.m[5] - l.y, ...f.mask.m.slice(0, 4)] : '', meshy(f) ? ((m = f.lm || ONE) => [m[4] - l.x, m[5] - l.y, ...m.slice(0, 4)])() : '', wide ? [l.x, l.y, D.w, D.h] : '', f.L.some(q => KIND[q.k].ready) && loaded()].join();
     let q = L.find(z => z.t === s.tiles && z.f === f.L && z.c === f.mask?.c && z.key === key); if (q) { L = [q, ...L.filter(z => z !== q)]; return q.r; }
     q = { t: s.tiles, f: f.L, c: f.mask?.c, key, r: run(s.cv, s.box(true), f, sheet, l.ink) }; L.unshift(q); let n = 0; L = L.filter((z, i) => { n += z.r.cv.width * z.r.cv.height; return !i || n < max && i < 12; }); return q.r;
   };

@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")/.."; O=dist/prova-tatuaggio; rm -rf dist; mkdir -p $O/samples $O/vendor
 cp -r index.html css js fonts $O/; cp samples/home.jpg samples/braccio.jpg $O/samples/; cp tools/site/* $O/
-for f in body-model.wasm pose-model.wasm ort.wasm.min.mjs ort-wasm-simd-threaded.mjs ort-wasm-simd-threaded.wasm; do cp vendor/$f $O/vendor/; done
+for f in body-model.wasm pose-model.wasm face-model.wasm ort.wasm.min.mjs ort-wasm-simd-threaded.mjs ort-wasm-simd-threaded.wasm; do cp vendor/$f $O/vendor/; done
 python3 - $O <<'P'
 import hashlib, json, pathlib, re, subprocess, sys
 o = pathlib.Path(sys.argv[1]); h = lambda b: hashlib.sha256(b).hexdigest()[:12]
