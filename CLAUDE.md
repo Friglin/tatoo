@@ -7,7 +7,7 @@ seguendo volume e centimetri reali, cover-up, studio stencil, stampa a misura. C
 - **Artefatto** (privato, dell'utente): https://claude.ai/artifact/3PtQgsnKRTLZZQMwgVz81E
   Slug `13645262-7ef0-4ed2-a64d-177416a35a91`, capacità `downloads` e `sample` con immagini. Si aggiorna mandando solo i file cambiati
   (stessi percorsi del repo: `index.html`, `css/`, `js/`, `fonts/`, `samples/home.jpg`, `samples/braccio.jpg`, e da `vendor/` solo
-  `body-model.wasm`, `pose-model.wasm` e i tre file `ort*`).
+  `body-model.wasm`, `pose-model.wasm`, `face-model.wasm` e i tre file `ort*`).
 - **Sito** su GitHub Pages: https://friglin.github.io/calco/ (ramo `gh-pages`, si aggiorna con `sh tools/pubblica.sh`). È quello con Gemini
   collegato direttamente. Artefatto e sito hanno archivi separati. Niente zip. Il repo si chiamava `tatoo` fino al 28 dicembre 2026: il vecchio indirizzo del sito non risponde più. Cambiare ancora nome al repo cambia di nuovo l'indirizzo.
 
