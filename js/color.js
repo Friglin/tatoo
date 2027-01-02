@@ -26,8 +26,8 @@ export async function readSwatches(u, inflate) { const Z = await unzip(u, inflat
 const USED = /pennello|matita|riemp|secchiello|forma|testo|sfumatura|rettangolo|ellisse|linea|poligono|tracci/i;
 
 export function initColor(E, U, k) {
-  const { el, icon, ib, btn, slide, pop, ask, pane, chip, after, tela } = k; let S; try { S = tidyColors(JSON.parse(localStorage.getItem(KEY))); } catch { S = tidyColors(null); } const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* facoltativo */ } };
-  let hsv = null, was = E.fg, drawn = ''; const way = () => S.how || (tela() ? 'disc' : 'quad'), all = () => [...BASE, ...S.pals], now = () => all().find(p => p.id === S.use) || BASE[0], take = c => { E.color(c); after(); };
+  const { el, icon, ib, btn, slide, pop, ask, pane, chip, after } = k; let S; try { S = tidyColors(JSON.parse(localStorage.getItem(KEY))); } catch { S = tidyColors(null); } const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* facoltativo */ } };
+  let hsv = null, was = E.fg, drawn = ''; const way = () => S.how || 'disc', all = () => [...BASE, ...S.pals], now = () => all().find(p => p.id === S.use) || BASE[0], take = c => { E.color(c); after(); };
   const put = q => { hsv = q; E.fg = P.hex(P.hsv2rgb(...hsv)); E.remember(); U.colors(); after(); }, drag = (n, f) => { n.onpointerdown = e => { if (e.button) return; n.setPointerCapture(e.pointerId); const r = n.getBoundingClientRect(), g = f((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, null); n.onpointermove = m => f((m.clientX - r.left) / r.width, (m.clientY - r.top) / r.height, g); n.onpointerup = n.onpointercancel = () => { n.onpointermove = null; }; }; return n; };
   /* quadro */
   const sv = el('canvas', { width: 180, height: 120, cls: 'sv', 'aria-label': 'Saturazione e luminosità' }), dot = el('i', { cls: 'pin' }), hu = el('input', { type: 'range', min: 0, max: 359, ariaLabel: 'Tonalità', cls: 'hue', oninput: () => put([+hu.value, hsv[1], hsv[2]]) }); drag(sv, (x, y) => { put([hsv[0], clamp(x, 0, 1), 1 - clamp(y, 0, 1)]); }); const quad = [el('div', { cls: 'svb' }, sv, dot), hu];
