@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fresh, HOME, split } from '../js/dock.js';
 import { BASE, tidySpaces, saved, go, store, drop, same, nameOf } from '../js/spaces.js';
 const every = L => [...L.dock, ...L.float].flatMap(g => g.tabs).sort().join();
-test('gli spazi pronti hanno tutti i pannelli una volta sola', () => { const S = tidySpaces(null); assert.equal(S.cur, 'base'); for (const [k] of BASE) assert.equal(every(saved(S, k)), HOME.flat().sort().join(), k); assert.ok(same(saved(S, 'base'), fresh())); assert.ok(!same(saved(S, 'draw'), saved(S, 'sten'))); });
+test('gli spazi pronti hanno tutti i pannelli una volta sola', () => { const S = tidySpaces(null); assert.equal(S.cur, 'base'); for (const [k] of BASE) assert.equal(every(saved(S, k)), HOME.flat().sort().join(), k); assert.ok(same(saved(S, 'draw'), fresh())); assert.ok(!same(saved(S, 'base'), fresh())); assert.ok(!same(saved(S, 'draw'), saved(S, 'sten'))); });
 test('uno spazio ricorda i ritocchi passando a un altro e torna com\'era salvato', () => {
   const S = tidySpaces({}), L = fresh(), w = split(L, L.dock[2], 'hist'); Object.assign(w, { x: 50, y: 60, w: 300, h: 280 }); const id = store(S, '  Il  mio ', L); assert.equal(nameOf(S, id), 'Il mio'); assert.equal(S.cur, id); assert.ok(same(saved(S), L));
   L.w = 400; let N = go(S, 'draw', L); assert.equal(S.cur, 'draw'); assert.ok(same(N, saved(S, 'draw'))); N = go(S, id, N); assert.equal(N.w, 400); assert.equal(saved(S).w, 312); const again = tidySpaces(JSON.parse(JSON.stringify(S))); assert.deepEqual(again, S);

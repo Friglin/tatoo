@@ -33,9 +33,9 @@ export function home(L, w) { const b = w.back || { i: L.dock.length }, g = b.by 
 /* ---------- interfaccia ---------- */
 const KEY = 'pt-pannelli', el = (t, o = {}, ...c) => { const e = Object.assign(document.createElement(t), o); e.append(...c); return e; };
 const kind = g => g.tabs.some(k => /lay|path|hist/.test(k)) ? 's-lay' : g.tabs.some(k => /prop|adj|sten/.test(k)) ? 's-prop' : 's-color';
-/** side: la colonna; pane: { chiave: contenuto }; names: { chiave: nome }; changed(): un pannello e' diventato visibile. */
-export function initDock({ root, side, pane, names, icon, changed }) {
-  let L, S = new Map(), d = null, top = 1; try { L = tidy(JSON.parse(localStorage.getItem(KEY)) || fresh()); } catch { L = fresh(); }
+/** start(): la disposizione di chi non ne ha ancora una. side: la colonna; pane: { chiave: contenuto }; names: { chiave: nome }; changed(): un pannello e' diventato visibile. */
+export function initDock({ root, side, pane, names, icon, changed, start = fresh }) {
+  let L, S = new Map(), d = null, top = 1; try { const s = JSON.parse(localStorage.getItem(KEY)); L = s ? tidy(s) : start(); } catch { L = start(); }
   const win = el('div', { id: 'ed-float' }), mark = el('div', { id: 'ed-mark', hidden: true }); root.append(win, mark); const phone = fresh(), slim = () => root.classList.contains('slim'), now = () => slim() ? phone : L, clamp = (v, a, b) => Math.max(a, Math.min(Math.max(a, b), v));
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(L)); } catch { /* facoltativo */ } };
   const place = g => { const s = S.get(g), W = root.clientWidth, H = root.clientHeight; if (!s || !W) return; s.style.width = g.w + 'px'; s.style.height = g.h && !g.min ? Math.min(g.h, H - 24) + 'px' : ''; s.style.left = clamp(g.x, 8, W - g.w - 8) + 'px'; s.style.top = clamp(g.y, 8, H - (d?.g === g ? 48 : Math.min(s.offsetHeight, H - 24) + 8)) + 'px'; };
@@ -54,7 +54,7 @@ export function initDock({ root, side, pane, names, icon, changed }) {
   /** Chiude un gruppo alle sole schede, o lo riapre. */
   function fold(g) { if (slim() || d) return; g.min = !g.min; if (!g.min) delete g.min; render(); keep(); }
   /** Altezze nella colonna: finche' nessuno le tocca le decide il foglio di stile, poi valgono in proporzione. */
-  function heights() { const own = !slim() && L.dock.some(g => g.r), open = L.dock.filter(g => !g.min), known = open.filter(g => g.r), mean = known.length ? known.reduce((n, g) => n + g.r, 0) / known.length : 200; side.classList.toggle('own', own); for (const g of now().dock) { const s = S.get(g); if (own && !g.min) { g.r ||= mean; s.style.flex = `${g.r} ${g.r} 0px`; } else s.style.flex = ''; } if (!slim()) root.style.setProperty('--side', L.w + 'px'); }
+  function heights() { const own = !slim() && L.dock.some(g => g.r), open = L.dock.filter(g => !g.min), known = open.filter(g => g.r), mean = known.length ? known.reduce((n, g) => n + g.r, 0) / known.length : 200; side.classList.toggle('own', own); for (const g of now().dock) { const s = S.get(g); if (own && !g.min) { g.r ||= mean; s.style.flex = `${g.r} ${g.r} 0px`; } else s.style.flex = ''; } if (!slim()) document.documentElement.style.setProperty('--side', L.w + 'px'); }
   /** Un trascinamento: go(dx, dy) a ogni movimento; alla fine si salva. */
   function pull(h, e, go) { if (e.button) return; e.preventDefault(); e.stopPropagation(); h.setPointerCapture(e.pointerId); const X = e.clientX, Y = e.clientY; h.classList.add('on'); h.onpointermove = v => go(v.clientX - X, v.clientY - Y); h.onpointerup = h.onpointercancel = () => { h.onpointermove = h.onpointerup = h.onpointercancel = null; h.classList.remove('on'); keep(); }; }
   const keyed = (h, go) => { h.tabIndex = 0; h.setAttribute('role', 'separator'); h.onkeydown = e => { const k = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (!k) return; e.preventDefault(); e.stopPropagation(); const n = e.shiftKey ? 40 : 10; go()(k[0] * n, k[1] * n); keep(); }; };
@@ -77,5 +77,5 @@ export function initDock({ root, side, pane, names, icon, changed }) {
   });
   const end = ok => { if (!d) return; const { on, g, z, was } = d; if (!on) { d = null; return; } hint(null); root.classList.remove('moving'); if (!ok) L = tidy(JSON.parse(was)); else if (z) join(L, g, z.to); else { const r = S.get(g).getBoundingClientRect(); g.x = r.left; g.y = r.top; } d = null; render(); keep(); };
   addEventListener('pointerup', e => { if (e.pointerId === d?.id) end(true); }); addEventListener('pointercancel', e => { if (e.pointerId === d?.id) end(false); }); addEventListener('keydown', e => { if (e.key === 'Escape' && d?.on) { e.preventDefault(); e.stopPropagation(); end(false); } }, true); new ResizeObserver(() => { if (!slim()) L.float.forEach(place); }).observe(root);
-  return { tab, render, shown: k => groupOf(now(), k).at === k, together: (a, b) => groupOf(now(), a) === groupOf(now(), b), fold: k => fold(groupOf(now(), k)), /** Mostra un'altra disposizione, tutta insieme. */ use(n) { if (d) return; L = tidy(n); render(); keep(); }, get layout() { return L; } };
+  return { tab, render, shown: k => groupOf(now(), k).at === k, shut: k => !!groupOf(now(), k).min, together: (a, b) => groupOf(now(), a) === groupOf(now(), b), fold: k => fold(groupOf(now(), k)), /** Mostra un'altra disposizione, tutta insieme. */ use(n) { if (d) return; L = tidy(n); render(); keep(); }, get layout() { return L; } };
 }

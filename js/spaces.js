@@ -1,9 +1,9 @@
 // Spazi di lavoro: disposizioni dei pannelli con un nome. Ognuno ricorda anche i ritocchi fatti mentre lo si usa; "Reimposta" torna a com'era salvato.
 import { fresh, tidy } from './dock.js';
-export const BASE = [['base', 'Essenziali'], ['draw', 'Disegno a mano'], ['sten', 'Stencil']];
+export const BASE = [['base', 'Essenziali'], ['draw', 'Tutto aperto'], ['sten', 'Stencil']];
 const MADE = {
-  base: fresh,
-  draw: () => tidy({ w: 312, dock: [{ tabs: ['color', 'sw'], at: 'color' }, { tabs: ['lay', 'path', 'hist'], at: 'lay' }, { tabs: ['prop', 'adj', 'sten'], at: 'prop', min: true }] }),
+  draw: fresh, // tutti i gruppi aperti, com'era all'inizio
+  base: () => tidy({ w: 312, dock: [{ tabs: ['color', 'sw'], at: 'color' }, { tabs: ['lay', 'path', 'hist'], at: 'lay' }, { tabs: ['prop', 'adj', 'sten'], at: 'prop', min: true }] }),
   sten: () => tidy({ w: 312, dock: [{ tabs: ['sten', 'prop', 'adj'], at: 'sten' }, { tabs: ['lay', 'path', 'hist'], at: 'lay' }, { tabs: ['color', 'sw'], at: 'color', min: true }] })
 };
 /** Due disposizioni uguali a vedersi; la scheda aperta non conta. */
